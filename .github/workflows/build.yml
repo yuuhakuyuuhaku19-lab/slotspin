@@ -128,12 +128,21 @@ jobs:
                       Path p = new Path();
                       p.moveTo(a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t);
                       dispatchGesture(new GestureDescription.Builder()
-                          .addStroke(new GestureDescription.StrokeDescription(p, 0, 30))
-                          .build(), null, null);
+                          .addStroke(new GestureDescription.StrokeDescription(p, 0, 1))
+                          .build(), new GestureResultCallback() {
+                          @Override
+                          public void onCompleted(GestureDescription g) { next(); }
+                          @Override
+                          public void onCancelled(GestureDescription g) { next(); }
+                      }, null);
                       index = (index + 1) % SLOTS;
-                      handler.postDelayed(this, interval);
                   }
               };
+
+              private void next() {
+                  handler.removeCallbacks(spin);
+                  if (running) handler.postDelayed(spin, interval);
+              }
 
               @Override
               protected void onServiceConnected() {
@@ -141,8 +150,8 @@ jobs:
 
                   panel = new LinearLayout(this);
                   toggle = button("開始", v -> setRunning(!running));
-                  button("−速", v -> setInterval(interval + 20));
-                  button("+速", v -> setInterval(interval - 20));
+                  button("−速", v -> setInterval(interval + (interval < 20 ? 1 : 20)));
+                  button("+速", v -> setInterval(interval - (interval <= 20 ? 1 : 20)));
                   speed = new TextView(this);
                   speed.setTextColor(Color.WHITE);
                   speed.setBackgroundColor(Color.BLACK);
@@ -163,7 +172,7 @@ jobs:
               }
 
               private void setInterval(int ms) {
-                  interval = Math.max(40, Math.min(500, ms));
+                  interval = Math.max(1, Math.min(500, ms));
                   speed.setText(" " + interval + "ms ");
               }
 
